@@ -111,7 +111,21 @@ Then, in the browser: install the plugin's extension from the browser's store if
 
 Native browsers need none of this: use the vendors' official packages and, in the plugin, add your distribution's p11-kit proxy (`p11-kit-proxy.so`) under "Cripto Dispositivos" → "Opções personalizadas". The README has the path for each distribution ([Web PKI and WebSigner](../README.md#web-pki-and-websigner)).
 
-On NixOS there are no packages of the vendors' programs, and they do not run there as they come (they expect `/usr/lib`, a standard dynamic loader and, in Lacuna's case, a single-file .NET program that cannot be patched). The simple way is the Flatpak browsers with these extensions, as on any other distribution. Native browsers work too if the program runs in an FHS environment (`buildFHSEnv`) straight from the extension's folder (`/var/lib/flatpak/runtime/io.github.pedrohqb.Tessera.Signer.<name>/x86_64/stable/active/files/extra`), with a native messaging manifest for each browser and `libaetpkss.so.3` linked to p11-kit's proxy; [nixos-adv-br](https://github.com/pedrohqb/nixos-adv-br/blob/main/pacotes/assinadores.nix) (archived) did it that way and can serve as a model.
+### On NixOS
+
+On NixOS there are no packages of the vendors' programs, and they do not run there as they come: they expect `/usr/lib` and a standard dynamic loader, and Lacuna's are single-file .NET programs that `patchelf` cannot touch. Two ways work:
+
+- **Flatpak browsers,** with these extensions and each browser's command, as on any other distribution. Nothing else is needed beyond `services.flatpak.enable = true` (already in the README's `configuration.nix` lines).
+- **Native browsers,** with [`nixos/web-signers.nix`](nixos/web-signers.nix). It runs each program straight from its Tessera extension's folder, in an FHS environment (`buildFHSEnv`) with the libraries the programs need, and installs the native messaging manifests: native Firefox through `programs.firefox.nativeMessagingHosts.packages`, the Chromium-based browsers through links in each user's home folder. Inside that environment, `libaetpkss.so.3` is p11-kit's proxy, so the plugin's "Dispositivos SafeSign AET" option (Certisign's "SafeSign") sees Tessera's tokens; for Certisign it is Tessera's `hide-trust.c` wrapped around the proxy, built from a pinned copy, since its program crashes on p11-kit's trust store slots.
+
+To use the second way:
+
+1. Install the extensions you need in the **system** installation, where the module looks for them (`/var/lib/flatpak/runtime/io.github.pedrohqb.Tessera.Signer.<Name>/x86_64/stable/active/files/extra`): `flatpak install --system flatpark io.github.pedrohqb.Tessera.Signer.WebPKI` (and `.SoftplanWebSigner`, `.CertisignWebSigner`). For a user installation, change the path at the top of the file.
+2. Copy `web-signers.nix` to `/etc/nixos/`, add it to `imports` in `configuration.nix`, and edit its two lists: which signers, and which Chromium-based browsers (`chromium`, `chrome`, `brave`, `edge`). Native Firefox also needs `programs.firefox.enable = true`.
+3. `sudo nixos-rebuild switch`, log out and back in, and install the browser extension of each plugin from its store.
+4. In the plugin, tick "Dispositivos SafeSign AET" (Certisign: "SafeSign") once.
+
+The module comes from the archived nixos-adv-br project, where it was used with native browsers. Updating an extension through Flatpak needs no rebuild, since the module follows the extension's `active` link.
 
 ## Status
 

@@ -234,7 +234,7 @@ No Fedora e derivados, o próprio sistema já faz isso, e os aplicativos nativos
   | Arch e derivados | `/usr/lib/p11-kit-proxy.so` |
   | NixOS (com `pkgs.p11-kit.out` em `environment.systemPackages`) | `/run/current-system/sw/lib/p11-kit-proxy.so` |
 
-  No NixOS não há pacotes oficiais dos programas dos plugins: use os navegadores em Flatpak, como acima.
+  No NixOS não há pacotes oficiais dos programas dos plugins: use os navegadores em Flatpak, como acima, ou, nos navegadores nativos, o módulo [`docs/nixos/web-signers.nix`](docs/nixos/web-signers.nix), que roda os programas a partir das extensões do Tessera (instruções em [Web signers](docs/signers.md#on-nixos)).
 
 Fechar a janela não desliga o Tessera: ele fica na bandeja. Para dúvidas e problemas, veja as [perguntas frequentes](FAQ.md).
 
@@ -482,7 +482,7 @@ On Fedora and its derivatives, the system itself already does this, and native a
   | Arch and derivatives | `/usr/lib/p11-kit-proxy.so` |
   | NixOS (with `pkgs.p11-kit.out` in `environment.systemPackages`) | `/run/current-system/sw/lib/p11-kit-proxy.so` |
 
-  On NixOS there are no official packages of the plugins' programs: use the Flatpak browsers, as above.
+  On NixOS there are no official packages of the plugins' programs: use the Flatpak browsers, as above, or, in native browsers, the module [`docs/nixos/web-signers.nix`](docs/nixos/web-signers.nix), which runs the programs from Tessera's extensions (instructions in [Web signers](docs/signers.md#on-nixos)).
 
 Closing the window does not stop Tessera: it stays in the tray. For questions and problems, see the [FAQ](FAQ.md).
 
