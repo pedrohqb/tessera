@@ -45,7 +45,7 @@ scripts/       pin-drivers.py, install-test-repo.sh, sign-test.py
 tests/fake-driver/   fake PKCS#11 drivers: one keeps the mechanism pointer,
                      another (slow-slot-list.c) never answers in time
 tools/         spy.c (LD_PRELOAD spy), gui-test/ (the window in Xvfb)
-docs/          this documentation
+docs/          this documentation; docs/nixos/: the NixOS modules
 ```
 
 ## Building

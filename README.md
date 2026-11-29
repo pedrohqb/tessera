@@ -170,7 +170,7 @@ flatpak --system install flatpark io.github.pedrohqb.Tessera.Signer.SoftplanWebS
 flatpak --system install flatpark io.github.pedrohqb.Tessera.Signer.CertisignWebSigner
 ```
 
-Depois, reinicie o Tessera pelo menu e configure cada navegador (veja [Web PKI e WebSigner](#web-pki-e-websigner), em Uso). Nos navegadores nativos, as extensões não são necessárias.
+Depois, reinicie o Tessera pelo menu e configure cada navegador (veja [Web PKI e WebSigner](#web-pki-e-websigner), em Uso). Nos navegadores nativos, as extensões não são necessárias, salvo no NixOS, onde o módulo dos assinadores roda os programas a partir delas (instale-as com `--system`).
 
 ---
 
@@ -215,9 +215,8 @@ No Fedora e derivados, o próprio sistema já faz isso, e os aplicativos nativos
   | Fedora e openSUSE | `/usr/lib64/p11-kit-proxy.so` |
   | Ubuntu | `/usr/lib/x86_64-linux-gnu/p11-kit-proxy.so` |
   | Arch e derivados | `/usr/lib/p11-kit-proxy.so` |
-  | NixOS (com `pkgs.p11-kit.out` em `environment.systemPackages`) | `/run/current-system/sw/lib/p11-kit-proxy.so` |
 
-  No NixOS não há pacotes oficiais dos programas dos plugins: use os navegadores em Flatpak, como acima, ou, nos navegadores nativos, o módulo [`docs/nixos/web-signers.nix`](docs/nixos/web-signers.nix), que roda os programas a partir das extensões do Tessera (instruções em [Web signers](docs/signers.md#on-nixos)).
+  No NixOS não há pacotes oficiais dos programas dos plugins: use os navegadores em Flatpak, como acima, ou, nos navegadores nativos, o módulo [`docs/nixos/web-signers.nix`](docs/nixos/web-signers.nix), que roda os programas a partir das extensões do Tessera (instruções em [Web signers](docs/signers.md#on-nixos)). Com ele, não há caminho a acrescentar: marque no plugin **"Dispositivos SafeSign AET"** (no WebSigner da Certisign, **"SafeSign"**), como nos navegadores em Flatpak.
 
 Fechar a janela não desliga o Tessera: ele fica na bandeja. Para dúvidas e problemas, veja as [perguntas frequentes](FAQ.md).
 
@@ -403,7 +402,7 @@ flatpak --system install flatpark io.github.pedrohqb.Tessera.Signer.SoftplanWebS
 flatpak --system install flatpark io.github.pedrohqb.Tessera.Signer.CertisignWebSigner
 ```
 
-Then restart Tessera from its menu and set up each browser (see [Web PKI and WebSigner](#web-pki-and-websigner), under Usage). Native browsers do not need the extensions.
+Then restart Tessera from its menu and set up each browser (see [Web PKI and WebSigner](#web-pki-and-websigner), under Usage). Native browsers do not need the extensions, except on NixOS, where the web signers module runs the programs from them (install them with `--system`).
 
 ### Usage
 
@@ -446,9 +445,8 @@ On Fedora and its derivatives, the system itself already does this, and native a
   | Fedora and openSUSE | `/usr/lib64/p11-kit-proxy.so` |
   | Ubuntu | `/usr/lib/x86_64-linux-gnu/p11-kit-proxy.so` |
   | Arch and derivatives | `/usr/lib/p11-kit-proxy.so` |
-  | NixOS (with `pkgs.p11-kit.out` in `environment.systemPackages`) | `/run/current-system/sw/lib/p11-kit-proxy.so` |
 
-  On NixOS there are no official packages of the plugins' programs: use the Flatpak browsers, as above, or, in native browsers, the module [`docs/nixos/web-signers.nix`](docs/nixos/web-signers.nix), which runs the programs from Tessera's extensions (instructions in [Web signers](docs/signers.md#on-nixos)).
+  On NixOS there are no official packages of the plugins' programs: use the Flatpak browsers, as above, or, in native browsers, the module [`docs/nixos/web-signers.nix`](docs/nixos/web-signers.nix), which runs the programs from Tessera's extensions (instructions in [Web signers](docs/signers.md#on-nixos)). With it there is no path to add: tick **"Dispositivos SafeSign AET"** in the plugin (in Certisign's WebSigner, **"SafeSign"**), as in Flatpak browsers.
 
 Closing the window does not stop Tessera: it stays in the tray. For questions and problems, see the [FAQ](FAQ.md).
 

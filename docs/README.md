@@ -15,10 +15,11 @@ This documentation records how Tessera works, why it is the way it is, and every
 | [Architecture](architecture.md) | How the tokens leave Tessera's sandbox and reach the apps; why there is no simpler shortcut; supervision of the drivers |
 | [Development](development.md) | Code structure, building, the test build, tests, continuous integration, releases and how to add a driver or a web signer |
 | [History](history.md) | The problems found in testing, version by version, and how each one was solved |
+| [nixos/](nixos/) | Two NixOS modules: [`tessera.nix`](nixos/tessera.nix), what Tessera needs from the system, and [`web-signers.nix`](nixos/web-signers.nix), the web signers in native browsers |
 
 ## In one sentence, for each person
 
-- **For users:** install Tessera and your token's driver, run `systemctl --user enable --now p11-kit-server.socket` once (on Debian, Ubuntu and NixOS, a user service instead: see the [README](../README.md#1-prepare-the-system-once)), and follow the steps for each app in the window. PJeOffice Pro and Assinador SERPRO from FlatPark need nothing.
+- **For users:** install Tessera and your token's driver, run `systemctl --user enable --now p11-kit-server.socket` once (on Debian and Ubuntu, a user service instead; on NixOS, the module [`nixos/tessera.nix`](nixos/tessera.nix): see the [README](../README.md#1-prepare-the-system-once)), and follow the steps for each app in the window. PJeOffice Pro and Assinador SERPRO from FlatPark need nothing.
 - **For maintainers of a Flatpak package that uses a token:** give the app `--filesystem=xdg-run/p11-kit/pkcs11` and load the runtime's `p11-kit-client.so`. This is what PJeOffice Pro from FlatPark already does ([Apps](apps.md#for-flatpak-package-maintainers)).
 - **For those who need Web PKI or WebSigner (e-SAJ):** in Flatpak browsers, Tessera's web signer extensions, set up per browser with one command the window shows ([Web signers](signers.md)). In native browsers, the vendors' official packages, with `p11-kit-proxy.so` added under the plugin's custom options ([Web signers](signers.md#in-native-browsers)).
 - **For those who package SerproID elsewhere:** read the SerproID section in [Drivers](drivers.md#serproid). There are four quirks that make signing fail in ways that are hard to understand.
