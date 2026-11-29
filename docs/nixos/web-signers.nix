@@ -17,9 +17,9 @@
 #
 # Use: copy this file to /etc/nixos/, add it to `imports` in
 # configuration.nix, adjust the two lists below, then
-# `sudo nixos-rebuild switch` and log out and back in. It assumes the setup
-# in the README ("Prepare the system"), and the signer extensions installed in
-# the system installation:
+# `sudo nixos-rebuild switch` and log out and back in. It assumes tessera.nix
+# (in this folder) imported too, and the signer extensions installed in the
+# system installation:
 #   flatpak install --system flatpark io.github.pedrohqb.Tessera.Signer.WebPKI
 #   (and .SoftplanWebSigner, .CertisignWebSigner, as needed)
 {

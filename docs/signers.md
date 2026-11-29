@@ -115,7 +115,7 @@ Native browsers need none of this: use the vendors' official packages and, in th
 
 On NixOS there are no packages of the vendors' programs, and they do not run there as they come: they expect `/usr/lib` and a standard dynamic loader, and Lacuna's are single-file .NET programs that `patchelf` cannot touch. Two ways work:
 
-- **Flatpak browsers,** with these extensions and each browser's command, as on any other distribution. Nothing else is needed beyond `services.flatpak.enable = true` (already in the README's `configuration.nix` lines).
+- **Flatpak browsers,** with these extensions and each browser's command, as on any other distribution. Nothing else is needed beyond `services.flatpak.enable = true` (already in [`nixos/tessera.nix`](nixos/tessera.nix)).
 - **Native browsers,** with [`nixos/web-signers.nix`](nixos/web-signers.nix). It runs each program straight from its Tessera extension's folder, in an FHS environment (`buildFHSEnv`) with the libraries the programs need, and installs the native messaging manifests: native Firefox through `programs.firefox.nativeMessagingHosts.packages`, the Chromium-based browsers through links in each user's home folder. Inside that environment, `libaetpkss.so.3` is p11-kit's proxy, so the plugin's "Dispositivos SafeSign AET" option (Certisign's "SafeSign") sees Tessera's tokens; for Certisign it is Tessera's `hide-trust.c` wrapped around the proxy, built from a pinned copy, since its program crashes on p11-kit's trust store slots.
 
 To use the second way:
