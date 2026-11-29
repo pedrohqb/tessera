@@ -11,7 +11,8 @@
 //!   and the driver talk to the token at once, both hang and the token stops
 //!   answering until it is unplugged (seen with the ePass2003). pcscd skips
 //!   the readers named in PCSCLITE_FILTER_IGNORE_READER_NAMES, set in a
-//!   drop-in for its service.
+//!   drop-in for its service (on NixOS, whose /etc/systemd/system is
+//!   read-only, in /etc/systemd/system.control, which systemd reads too).
 //!
 //! Until both are done the driver is not served (supervise.rs): its server
 //! would load the vendor's library into every listing and every app.
@@ -109,6 +110,13 @@ pub fn usb_command() -> String {
 
 /// The drop-in, one per reader name.
 fn dropin(reader: &str) -> String {
+    dropin_for(reader, crate::native::host_is_nixos())
+}
+
+/// On NixOS /etc/systemd/system is built from the configuration and
+/// read-only; /etc/systemd/system.control, where systemd keeps what is set
+/// at run time (`systemctl set-property`), is writable and read at boot.
+fn dropin_for(reader: &str, nixos: bool) -> String {
     let slug: String = reader
         .chars()
         .map(|c| {
@@ -119,7 +127,18 @@ fn dropin(reader: &str) -> String {
             }
         })
         .collect();
-    format!("/etc/systemd/system/pcscd.service.d/tessera-ignore-{slug}.conf")
+    let base = if nixos {
+        "/etc/systemd/system.control"
+    } else {
+        "/etc/systemd/system"
+    };
+    format!("{base}/pcscd.service.d/tessera-ignore-{slug}.conf")
+}
+
+/// The folder of the drop-in.
+fn dropin_dir(reader: &str) -> String {
+    let file = dropin(reader);
+    file[..file.rfind('/').unwrap_or(0)].to_string()
 }
 
 /// The command that makes the system's pcscd ignore `reader`, then stops
@@ -127,7 +146,8 @@ fn dropin(reader: &str) -> String {
 /// use). Plain sh and fish alike.
 pub fn pcscd_ignore_command(reader: &str) -> String {
     format!(
-        "sudo mkdir -p /etc/systemd/system/pcscd.service.d && printf '[Service]\\nEnvironment=\"PCSCLITE_FILTER_IGNORE_READER_NAMES={reader}\"\\n' | sudo tee {} >/dev/null && sudo systemctl daemon-reload && sudo systemctl stop pcscd.service",
+        "sudo mkdir -p {} && printf '[Service]\\nEnvironment=\"PCSCLITE_FILTER_IGNORE_READER_NAMES={reader}\"\\n' | sudo tee {} >/dev/null && sudo systemctl daemon-reload && sudo systemctl stop pcscd.service",
+        dropin_dir(reader),
         dropin(reader)
     )
 }
@@ -231,6 +251,18 @@ mod tests {
         assert!(on.contains(file) && off.contains(file));
         assert!(on.contains("PCSCLITE_FILTER_IGNORE_READER_NAMES=Feitian ePass2003"));
         assert!(usb_command().ends_with(paths::APP_ID));
+    }
+
+    #[test]
+    fn on_nixos_the_dropin_goes_where_etc_is_writable() {
+        assert_eq!(
+            dropin_for("Feitian ePass2003", true),
+            "/etc/systemd/system.control/pcscd.service.d/tessera-ignore-feitian-epass2003.conf"
+        );
+        assert_eq!(
+            dropin_for("Feitian ePass2003", false),
+            "/etc/systemd/system/pcscd.service.d/tessera-ignore-feitian-epass2003.conf"
+        );
     }
 
     #[test]
