@@ -51,6 +51,15 @@
     <display_length compare="ge">360</display_length>
   </requires>
   <releases>
+    <release version="0.4.9" date="2026-11-29">
+      <description>
+        <p>NixOS, and two missing icons.</p>
+        <ul>
+          <li>NixOS: the p11-kit proxy for native apps is found in the system profile, the window gives a host p11-kit server command that works there, and a driver's one-time card service setup goes where NixOS lets it be written. The README has the lines for configuration.nix.</li>
+          <li>Evolution's icon on the Flatpak tab and Thunderbird's on the Native tab, when those apps are not installed.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.4.8" date="2026-11-17">
       <description>
         <p>Undoing the ePass2003 (Feitian) driver's setup.</p>
