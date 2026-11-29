@@ -5,7 +5,7 @@
 //!     remote: unix:path=/run/user/<uid>/tessera/<driver>
 //!
 //! makes the host's p11-kit (its proxy, and its server behind
-//! `p11-kit-server.socket`, or on Debian a plain user service) serve Tessera's tokens next to the host's own
+//! `p11-kit-server.socket`, or on Debian and NixOS a plain user service) serve Tessera's tokens next to the host's own
 //! modules. Native apps that use p11-kit-proxy.so see them directly.
 //!
 //! Sandboxed apps: `flatpak override --user
@@ -270,13 +270,34 @@ const DEBIAN_COMMAND: &str = concat!(
     "systemctl --user enable --now p11-kit-server.service"
 );
 
-/// The command for this host (see SOCKET_COMMAND and DEBIAN_COMMAND).
+/// The same user service on NixOS, whose p11-kit is built without systemd
+/// units too, and whose programs are not in /bin or /usr/bin but in the
+/// system profile: there with `p11-kit` in `environment.systemPackages`
+/// (the README has the same service in the system's configuration).
+const NIXOS_COMMAND: &str = concat!(
+    "mkdir -p ~/.config/systemd/user && printf '%s\\n' ",
+    "'[Unit]' 'Description=p11-kit server' 'Documentation=man:p11-kit(8)' ",
+    "'[Service]' 'ExecStartPre=/run/current-system/sw/bin/mkdir -p -m 700 %t/p11-kit' ",
+    "'ExecStart=/run/current-system/sw/bin/p11-kit server -f -n %t/p11-kit/pkcs11 pkcs11:' ",
+    "'Restart=on-failure' '[Install]' 'WantedBy=default.target' ",
+    "> ~/.config/systemd/user/p11-kit-server.service && ",
+    "systemctl --user daemon-reload && ",
+    "systemctl --user enable --now p11-kit-server.service"
+);
+
+/// The command for this host (see SOCKET_COMMAND, DEBIAN_COMMAND and
+/// NIXOS_COMMAND).
 pub fn host_server_command() -> &'static str {
-    server_command_for(crate::native::host_is_debian_family())
+    server_command_for(
+        crate::native::host_is_debian_family(),
+        crate::native::host_is_nixos(),
+    )
 }
 
-fn server_command_for(debian: bool) -> &'static str {
-    if debian {
+fn server_command_for(debian: bool, nixos: bool) -> &'static str {
+    if nixos {
+        NIXOS_COMMAND
+    } else if debian {
         DEBIAN_COMMAND
     } else {
         SOCKET_COMMAND
@@ -285,7 +306,7 @@ fn server_command_for(debian: bool) -> &'static str {
 
 /// Is the command too long to show in the window (it is copied instead)?
 pub fn host_server_command_is_long() -> bool {
-    crate::native::host_is_debian_family()
+    crate::native::host_is_debian_family() || crate::native::host_is_nixos()
 }
 
 /// The command that lets a sandboxed app reach the host's p11-kit server.
@@ -484,8 +505,9 @@ mod tests {
 
     #[test]
     fn server_command_by_distribution() {
-        assert_eq!(server_command_for(false), SOCKET_COMMAND);
-        assert_eq!(server_command_for(true), DEBIAN_COMMAND);
+        assert_eq!(server_command_for(false, false), SOCKET_COMMAND);
+        assert_eq!(server_command_for(true, false), DEBIAN_COMMAND);
+        assert_eq!(server_command_for(false, true), NIXOS_COMMAND);
     }
 
     /// The Debian command writes the unit systemd expects, with `%t` intact
@@ -511,6 +533,32 @@ mod tests {
             "[Unit]\nDescription=p11-kit server\nDocumentation=man:p11-kit(8)\n\
              [Service]\nExecStartPre=/bin/mkdir -p -m 700 %t/p11-kit\n\
              ExecStart=/usr/bin/p11-kit server -f -n %t/p11-kit/pkcs11 pkcs11:\n\
+             Restart=on-failure\n[Install]\nWantedBy=default.target\n"
+        );
+        let _ = fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn nixos_command_writes_the_service() {
+        let home = std::env::temp_dir().join(format!("tessera-unit-nixos-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&home);
+        fs::create_dir_all(&home).unwrap();
+        let write = NIXOS_COMMAND.split(" && systemctl").next().unwrap();
+        let ok = std::process::Command::new("sh")
+            .arg("-c")
+            .arg(write)
+            .env("HOME", &home)
+            .status()
+            .unwrap()
+            .success();
+        assert!(ok);
+        let unit =
+            fs::read_to_string(home.join(".config/systemd/user/p11-kit-server.service")).unwrap();
+        assert_eq!(
+            unit,
+            "[Unit]\nDescription=p11-kit server\nDocumentation=man:p11-kit(8)\n\
+             [Service]\nExecStartPre=/run/current-system/sw/bin/mkdir -p -m 700 %t/p11-kit\n\
+             ExecStart=/run/current-system/sw/bin/p11-kit server -f -n %t/p11-kit/pkcs11 pkcs11:\n\
              Restart=on-failure\n[Install]\nWantedBy=default.target\n"
         );
         let _ = fs::remove_dir_all(&home);

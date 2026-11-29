@@ -325,6 +325,31 @@ systemctl --user daemon-reload
 systemctl --user enable --now p11-kit-server.service
 ```
 
+**NixOS** (its p11-kit also ships no systemd units, and nothing lives in `/usr`, so all of it goes in the system's configuration, `/etc/nixos/configuration.nix`). Then `sudo nixos-rebuild switch`, and log out and back in:
+
+```nix
+services.flatpak.enable = true; # GNOME and Plasma already turn on the portals it needs
+services.pcscd.enable = true;
+
+# p11-kit: the program (for the server) and p11-kit-proxy.so, which
+# Tessera registers in the native apps from /run/current-system/sw/lib.
+environment.systemPackages = [ pkgs.p11-kit pkgs.p11-kit.out ];
+
+# The user's p11-kit server.
+systemd.user.services.p11-kit-server = {
+  description = "p11-kit server";
+  documentation = [ "man:p11-kit(8)" ];
+  wantedBy = [ "default.target" ];
+  serviceConfig = {
+    ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p -m 700 %t/p11-kit";
+    ExecStart = "${pkgs.p11-kit.bin}/bin/p11-kit server -f -n %t/p11-kit/pkcs11 pkcs11:";
+    Restart = "on-failure";
+  };
+};
+```
+
+On NixOS, the commands the window gives for this step and for a driver's one-time setup work too, but they change the system outside its configuration: prefer the lines above (and, for a driver that asks pcscd to leave its token, `systemd.services.pcscd.environment.PCSCLITE_FILTER_IGNORE_READER_NAMES = "<the reader>";` in place of the window's command).
+
 #### 2. Install Tessera
 
 [![Get it on FlatPark](https://flatpark.org/badges/get-it-on-flatpark.svg)](https://flatpark.org/apps/io.github.pedrohqb.Tessera)
@@ -424,6 +449,9 @@ On Fedora and its derivatives, the system itself already does this, and native a
   | Fedora and openSUSE | `/usr/lib64/p11-kit-proxy.so` |
   | Ubuntu | `/usr/lib/x86_64-linux-gnu/p11-kit-proxy.so` |
   | Arch and derivatives | `/usr/lib/p11-kit-proxy.so` |
+  | NixOS (with `pkgs.p11-kit.out` in `environment.systemPackages`) | `/run/current-system/sw/lib/p11-kit-proxy.so` |
+
+  On NixOS there are no official packages of the plugins' programs: use the Flatpak browsers, as above.
 
 Closing the window does not stop Tessera: it stays in the tray. For questions and problems, see the [FAQ](FAQ.md).
 

@@ -111,6 +111,8 @@ Then, in the browser: install the plugin's extension from the browser's store if
 
 Native browsers need none of this: use the vendors' official packages and, in the plugin, add your distribution's p11-kit proxy (`p11-kit-proxy.so`) under "Cripto Dispositivos" → "Opções personalizadas". The README has the path for each distribution ([Web PKI and WebSigner](../README.md#web-pki-and-websigner)).
 
+On NixOS there are no packages of the vendors' programs, and they do not run there as they come (they expect `/usr/lib`, a standard dynamic loader and, in Lacuna's case, a single-file .NET program that cannot be patched). The simple way is the Flatpak browsers with these extensions, as on any other distribution. Native browsers work too if the program runs in an FHS environment (`buildFHSEnv`) straight from the extension's folder (`/var/lib/flatpak/runtime/io.github.pedrohqb.Tessera.Signer.<name>/x86_64/stable/active/files/extra`), with a native messaging manifest for each browser and `libaetpkss.so.3` linked to p11-kit's proxy; [nixos-adv-br](https://github.com/pedrohqb/nixos-adv-br/blob/main/pacotes/assinadores.nix) (archived) did it that way and can serve as a model.
+
 ## Status
 
 CI builds the three extensions, installs them (so each `apply_extra.sh` runs on the real download) and checks the start script, the program, the library link and, for Certisign, that no dialog path is left at `/opt` and that every `res/` file the binary names exists. What has been tested by hand, on which system and in which browsers, is in [Compatibility](compatibility.md#tested-by-hand); how Certisign's program came to need its own module is in [History](history.md), item 52.

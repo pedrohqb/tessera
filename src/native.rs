@@ -227,7 +227,9 @@ pub fn pjeoffice_config() -> PathBuf {
 
 /// p11-kit's proxy module on the host, where each family of distributions
 /// keeps it: lib64 on Fedora, RHEL and openSUSE, the multiarch folder on
-/// Debian and Ubuntu, /usr/lib elsewhere (Arch and its derivatives). From
+/// Debian and Ubuntu, the system profile on NixOS (which has no /usr/lib;
+/// there only with `p11-kit.out` in `environment.systemPackages`, see the
+/// README), /usr/lib elsewhere (Arch and its derivatives). From
 /// the host's os-release (in a Flatpak, /run/host/os-release): a Flatpak
 /// cannot look into the host's /usr. Only one path: on Arch /usr/lib64 is a
 /// link to /usr/lib, and two paths to the same module would show each token
@@ -263,6 +265,16 @@ fn release_ids(os_release: &str) -> Vec<String> {
 /// Is the host Debian or one of its derivatives (Ubuntu, Mint…)?
 pub fn host_is_debian_family() -> bool {
     debian_family(&host_os_release())
+}
+
+/// Is the host NixOS? Its programs are not in /usr, and /etc/systemd/system
+/// is read-only (built from the configuration).
+pub fn host_is_nixos() -> bool {
+    nixos(&host_os_release())
+}
+
+fn nixos(os_release: &str) -> bool {
+    release_ids(os_release).iter().any(|i| i == "nixos")
 }
 
 /// Releases of the Debian family whose p11-kit is older than 0.25.6
@@ -313,7 +325,9 @@ fn debian_family(os_release: &str) -> bool {
 fn p11kit_library_for(os_release: &str) -> &'static str {
     let ids = release_ids(os_release);
     let any = |names: &[&str]| ids.iter().any(|i| names.contains(&i.as_str()));
-    if debian_family(os_release) {
+    if nixos(os_release) {
+        "/run/current-system/sw/lib/p11-kit-proxy.so"
+    } else if debian_family(os_release) {
         "/usr/lib/x86_64-linux-gnu/p11-kit-proxy.so"
     } else if any(&["fedora", "rhel", "centos", "suse", "opensuse", "mageia"]) {
         "/usr/lib64/p11-kit-proxy.so"
@@ -872,6 +886,16 @@ mod tests {
     }
 
     #[test]
+    fn nixos_by_distribution() {
+        assert!(nixos("ID=nixos\nVERSION_ID=\"26.05\"\n"));
+        assert!(!nixos("ID=fedora\n"));
+        assert!(!nixos("ID=cachyos\nID_LIKE=arch\n"));
+        assert!(!nixos(""));
+        // Not Fedora's crypto-policies: NSS does not load p11-kit by itself.
+        assert!(!policy_by_release("ID=nixos\n"));
+    }
+
+    #[test]
     fn the_servers_protocol_decides_before_the_codename() {
         // MX 25 with p11-kit 0.26 from its test repository: trixie, but 2.
         assert!(!old_p11kit(Some(2), || true));
@@ -935,6 +959,10 @@ mod tests {
             "/usr/lib/p11-kit-proxy.so"
         );
         assert_eq!(p11kit_library_for(""), "/usr/lib/p11-kit-proxy.so");
+        assert_eq!(
+            p11kit_library_for("ID=nixos\nVERSION_ID=\"26.05\"\n"),
+            "/run/current-system/sw/lib/p11-kit-proxy.so"
+        );
     }
 
     /// Run in CI on several distributions (Fedora, Debian, Ubuntu, Arch,
