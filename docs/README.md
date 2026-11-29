@@ -1,6 +1,6 @@
 # Tessera documentation
 
-Tessera is a PKCS#11 token hub for Flatpak. It runs the token drivers (OpenSC, built in, and, as extensions, the vendors' SafeSign/GD Burti, SafeNet and SerproID, and RemoteID, an experimental independent driver made by reverse engineering Certisign's service) inside its own sandbox and hands the tokens to the other apps through p11-kit, without installing any vendor package on the system. It was made for immutable systems (Bluefin, Aurora, Bazzite, Fedora Silverblue and Kinoite), where installing a vendor's `.deb` or `.rpm` on the system is hard or impossible.
+Tessera is a PKCS#11 token hub for Flatpak. It runs the token drivers (OpenSC, built in, and, as extensions, the vendors' SafeSign/GD Burti, SafeNet, SerproID and ePass2003 (Feitian), and RemoteID, an experimental independent driver made by reverse engineering Certisign's service) inside its own sandbox and hands the tokens to the other apps through p11-kit, without installing any vendor package on the system. It was made for immutable systems (Bluefin, Aurora, Bazzite, Fedora Silverblue and Kinoite), where installing a vendor's `.deb` or `.rpm` on the system is hard or impossible.
 
 This documentation records how Tessera works, why it is the way it is, and everything that was discovered while making it work with real tokens. Installing it is covered in the [README](../README.md#english); the questions users ask most are in the [FAQ](../FAQ.md#english).
 
@@ -18,7 +18,7 @@ This documentation records how Tessera works, why it is the way it is, and every
 
 ## In one sentence, for each person
 
-- **For users:** install Tessera and your token's driver, run `systemctl --user enable --now p11-kit-server.socket` once (on Debian and Ubuntu, a user service instead: see the [README](../README.md#1-prepare-the-system-once)), and follow the steps for each app in the window. PJeOffice Pro and Assinador SERPRO from FlatPark need nothing.
+- **For users:** install Tessera and your token's driver, run `systemctl --user enable --now p11-kit-server.socket` once (on Debian, Ubuntu and NixOS, a user service instead: see the [README](../README.md#1-prepare-the-system-once)), and follow the steps for each app in the window. PJeOffice Pro and Assinador SERPRO from FlatPark need nothing.
 - **For maintainers of a Flatpak package that uses a token:** give the app `--filesystem=xdg-run/p11-kit/pkcs11` and load the runtime's `p11-kit-client.so`. This is what PJeOffice Pro from FlatPark already does ([Apps](apps.md#for-flatpak-package-maintainers)).
 - **For those who need Web PKI or WebSigner (e-SAJ):** in Flatpak browsers, Tessera's web signer extensions, set up per browser with one command the window shows ([Web signers](signers.md)). In native browsers, the vendors' official packages, with `p11-kit-proxy.so` added under the plugin's custom options ([Web signers](signers.md#in-native-browsers)).
 - **For those who package SerproID elsewhere:** read the SerproID section in [Drivers](drivers.md#serproid). There are four quirks that make signing fail in ways that are hard to understand.
