@@ -45,6 +45,7 @@ Os tokens ficam disponíveis para estes aplicativos, em Flatpak ou instalados pe
 | Arch Linux, Manjaro, BigLinux, EndeavourOS e CachyOS | funciona |
 | openSUSE Tumbleweed | funciona |
 | Ubuntu 26.04 ou mais novo | funciona |
+| NixOS 26.05 | funciona, com as linhas do `configuration.nix` em "Preparar o sistema" |
 | MX Linux 25 | funciona com o p11-kit do repositório de teste do MX (MX Package Installer → MX Test Repo) |
 | **Debian 12 e 13, LMDE 6 e 7, Ubuntu 24.04, Linux Mint 22** | **não funciona:** use o [distrobox-adv-br](https://github.com/pedrohqb/distrobox-adv-br) |
 
@@ -103,6 +104,31 @@ EOF
 systemctl --user daemon-reload
 systemctl --user enable --now p11-kit-server.service
 ```
+
+**NixOS** (o p11-kit dele também não traz as unidades do systemd, e nada fica em `/usr`; por isso tudo vai na configuração do sistema, `/etc/nixos/configuration.nix`). Depois, `sudo nixos-rebuild switch`, e saia e entre de novo na sessão:
+
+```nix
+services.flatpak.enable = true; # o GNOME e o Plasma já ligam os portais de que ele precisa
+services.pcscd.enable = true;
+
+# p11-kit: o programa (para o servidor) e o p11-kit-proxy.so, que o
+# Tessera registra nos apps nativos a partir de /run/current-system/sw/lib.
+environment.systemPackages = [ pkgs.p11-kit pkgs.p11-kit.out ];
+
+# O servidor p11-kit do usuário.
+systemd.user.services.p11-kit-server = {
+  description = "p11-kit server";
+  documentation = [ "man:p11-kit(8)" ];
+  wantedBy = [ "default.target" ];
+  serviceConfig = {
+    ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p -m 700 %t/p11-kit";
+    ExecStart = "${pkgs.p11-kit.bin}/bin/p11-kit server -f -n %t/p11-kit/pkcs11 pkcs11:";
+    Restart = "on-failure";
+  };
+};
+```
+
+No NixOS, os comandos que a janela dá para este passo e para o ajuste único de um driver também funcionam, mas mexem no sistema por fora da configuração: prefira as linhas acima (e, para um driver que pede que o pcscd deixe o token, `systemd.services.pcscd.environment.PCSCLITE_FILTER_IGNORE_READER_NAMES = "<o leitor>";` no lugar do comando da janela).
 
 #### 2. Instalar o Tessera
 
@@ -205,6 +231,9 @@ No Fedora e derivados, o próprio sistema já faz isso, e os aplicativos nativos
   | Fedora e openSUSE | `/usr/lib64/p11-kit-proxy.so` |
   | Ubuntu | `/usr/lib/x86_64-linux-gnu/p11-kit-proxy.so` |
   | Arch e derivados | `/usr/lib/p11-kit-proxy.so` |
+  | NixOS (com `pkgs.p11-kit.out` em `environment.systemPackages`) | `/run/current-system/sw/lib/p11-kit-proxy.so` |
+
+  No NixOS não há pacotes oficiais dos programas dos plugins: use os navegadores em Flatpak, como acima.
 
 Fechar a janela não desliga o Tessera: ele fica na bandeja. Para dúvidas e problemas, veja as [perguntas frequentes](FAQ.md).
 
@@ -268,6 +297,7 @@ The tokens are available to these apps, as Flatpaks or installed from the distri
 | Arch Linux, Manjaro, BigLinux, EndeavourOS and CachyOS | works |
 | openSUSE Tumbleweed | works |
 | Ubuntu 26.04 or newer | works |
+| NixOS 26.05 | works, with the `configuration.nix` lines in "Prepare the system" |
 | MX Linux 25 | works with the p11-kit from MX's test repository (MX Package Installer → MX Test Repo) |
 | **Debian 12 and 13, LMDE 6 and 7, Ubuntu 24.04, Linux Mint 22** | **does not work:** use [distrobox-adv-br](https://github.com/pedrohqb/distrobox-adv-br) |
 
