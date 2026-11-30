@@ -48,7 +48,7 @@ Os tokens ficam disponíveis para estes aplicativos, em Flatpak ou instalados pe
 | NixOS 26.05 | funciona, com o módulo `docs/nixos/tessera.nix` (veja "Preparar o sistema") |
 | MX Linux 25 | funciona com o p11-kit do repositório de teste do MX (MX Package Installer → MX Test Repo) |
 | Debian 13 e LMDE 7 | não funciona com o p11-kit do Debian; o p11-kit do repositório de teste do MX deve resolver, mas não foi testado e fica por conta e risco de quem instala (veja as [perguntas frequentes](FAQ.md)); ou use o [distrobox-adv-br](https://github.com/pedrohqb/distrobox-adv-br) |
-| **Debian 12, LMDE 6, Ubuntu 24.04, Linux Mint 22** | **não funciona:** use o [distrobox-adv-br](https://github.com/pedrohqb/distrobox-adv-br) |
+| **Debian 12, LMDE 6, MX Linux 23, Ubuntu 24.04 e derivadas (Linux Mint 22, Zorin OS 18, Pop!_OS 24.04)** | **não funciona:** use o [distrobox-adv-br](https://github.com/pedrohqb/distrobox-adv-br) |
 
 O que decide é a versão do p11-kit do sistema: a assinatura precisa da 0.25.6 ou mais nova. Veja [por quê](FAQ.md#o-pin-é-pedido-mas-a-assinatura-falha-por-quê).
 
@@ -282,7 +282,7 @@ The tokens are available to these apps, as Flatpaks or installed from the distri
 | NixOS 26.05 | works, with the module `docs/nixos/tessera.nix` (see "Prepare the system") |
 | MX Linux 25 | works with the p11-kit from MX's test repository (MX Package Installer → MX Test Repo) |
 | Debian 13 and LMDE 7 | does not work with Debian's p11-kit; the p11-kit from MX's test repository should solve it, but this has not been tested and is at the risk of whoever installs it (see the [FAQ](FAQ.md#english)); or use [distrobox-adv-br](https://github.com/pedrohqb/distrobox-adv-br) |
-| **Debian 12, LMDE 6, Ubuntu 24.04, Linux Mint 22** | **does not work:** use [distrobox-adv-br](https://github.com/pedrohqb/distrobox-adv-br) |
+| **Debian 12, LMDE 6, MX Linux 23, Ubuntu 24.04 and its derivatives (Linux Mint 22, Zorin OS 18, Pop!_OS 24.04)** | **does not work:** use [distrobox-adv-br](https://github.com/pedrohqb/distrobox-adv-br) |
 
 What decides it is the system's p11-kit version: signing needs 0.25.6 or newer. See [why](FAQ.md#the-pin-is-asked-but-signing-fails-why).
 
