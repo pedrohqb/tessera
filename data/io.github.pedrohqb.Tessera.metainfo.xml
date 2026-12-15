@@ -51,6 +51,15 @@
     <display_length compare="ge">360</display_length>
   </requires>
   <releases>
+    <release version="0.4.10" date="2026-12-15">
+      <description>
+        <p>Web signers in Firefox 162, and the system connection.</p>
+        <ul>
+          <li>Firefox 162 stopped finding Web PKI and both WebSigners in its Flatpak, because a new default sends native messaging to a service outside the sandbox. The Firefox command under Web signers now turns that preference off in each profile, and a Firefox set up before shows the command again.</li>
+          <li>After the command that turns on the system's p11-kit server, the window now says to restart Tessera: until then it cannot see that server.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.4.9" date="2026-11-29">
       <description>
         <p>NixOS, and two missing icons.</p>
