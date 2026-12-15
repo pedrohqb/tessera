@@ -77,15 +77,16 @@ Each Flatpak browser needs, once per signer:
 - read access to the extension's folder on the host;
 - the program's data folder kept in the browser's own folder (`--persist`): the programs keep their data in `~/.<name>`, which Chrome, Edge and Brave in Flatpak do not see;
 - for Firefox, with Web PKI and Softplan's WebSigner, the X11 socket: their dialogs (Avalonia) draw only through X11, and Firefox's Flatpak has only `fallback-x11`, which in a Wayland session does not give it;
-- the manifest, in the browser's folder for them.
+- the manifest, in the browser's folder for them;
+- for Firefox, the preference `widget.use-xdg-desktop-portal.native-messaging-proxy` at 0, in each profile's `user.js` (see below).
 
 Tessera cannot do that from its sandbox: it would need write access to each browser's folder and to Flatpak's overrides. So the window's **Web signers** section shows, for each installed Flatpak browser and each installed signer, whether it is set up, and a button that copies the one command that sets it up. For Web PKI in Firefox, with a system installation:
 
 ```sh
-flatpak override --user --filesystem=/var/lib/flatpak/runtime/io.github.pedrohqb.Tessera.Signer.WebPKI:ro --persist=.lacuna-webpki --socket=x11 org.mozilla.firefox && mkdir -p ~/.var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts ~/.var/app/org.mozilla.firefox/config/mozilla/native-messaging-hosts && printf '%s\n' '{"name": "com.lacunasoftware.webpki", "description": "PKI Connector", "path": "/var/lib/flatpak/runtime/io.github.pedrohqb.Tessera.Signer.WebPKI/x86_64/stable/active/files/start", "type": "stdio", "allowed_extensions": ["webpki@lacunasoftware.com", "webpki-beta@lacunasoftware.com"]}' | tee ~/.var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts/com.lacunasoftware.webpki.json ~/.var/app/org.mozilla.firefox/config/mozilla/native-messaging-hosts/com.lacunasoftware.webpki.json > /dev/null
+flatpak override --user --filesystem=/var/lib/flatpak/runtime/io.github.pedrohqb.Tessera.Signer.WebPKI:ro --persist=.lacuna-webpki --socket=x11 org.mozilla.firefox && mkdir -p ~/.var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts ~/.var/app/org.mozilla.firefox/config/mozilla/native-messaging-hosts && printf '%s\n' '{"name": "com.lacunasoftware.webpki", "description": "PKI Connector", "path": "/var/lib/flatpak/runtime/io.github.pedrohqb.Tessera.Signer.WebPKI/x86_64/stable/active/files/start", "type": "stdio", "allowed_extensions": ["webpki@lacunasoftware.com", "webpki-beta@lacunasoftware.com"]}' | tee ~/.var/app/org.mozilla.firefox/.mozilla/native-messaging-hosts/com.lacunasoftware.webpki.json ~/.var/app/org.mozilla.firefox/config/mozilla/native-messaging-hosts/com.lacunasoftware.webpki.json > /dev/null && sh -c 'for p in "$HOME"/.var/app/org.mozilla.firefox/config/mozilla/firefox/*/prefs.js "$HOME"/.var/app/org.mozilla.firefox/.mozilla/firefox/*/prefs.js; do [ -f "$p" ] || continue; u="${p%prefs.js}user.js"; grep -qsxF "user_pref(\"widget.use-xdg-desktop-portal.native-messaging-proxy\", 0);" "$u" && continue; [ -s "$u" ] && [ -n "$(tail -c 1 "$u")" ] && echo >> "$u"; printf "%s\n" "user_pref(\"widget.use-xdg-desktop-portal.native-messaging-proxy\", 0);" >> "$u"; done'
 ```
 
-The command has no loop and no bash-only syntax, so it runs the same in bash, zsh and fish. `tessera status` prints the same commands.
+Outside the script it hands to `sh` (in single quotes, so the user's shell passes it along untouched), the command has no loop and no bash-only syntax, so it runs the same in bash, zsh and fish. `tessera status` prints the same commands.
 
 - **Which installation:** the extension is where Flatpak mounted it from, read from Tessera's `/proc/self/mountinfo` (`…/.local/share/flatpak/runtime/…` is the user's); otherwise Tessera's own installation, where the install command puts it.
 - **The manifest folders** (in `~/.var/app/<id>/`):
@@ -99,7 +100,11 @@ The command has no loop and no bash-only syntax, so it runs the same in bash, zs
   | Brave (`com.brave.Browser`) | `config/BraveSoftware/Brave-Browser/NativeMessagingHosts` |
 
 - **The manifest** is the vendor's own, with the start script as its `path`. The Chromium-based browsers get every Chrome extension id of the signer: in Edge, Web PKI from the Edge Add-ons store has an id of its own.
-- **Whether it is done** is read from the browser's user override (`~/.local/share/flatpak/overrides/<id>`, which Tessera already reads for step 1): the folder, the data folder and, where needed, X11. Tessera does not see the browser's manifest folders, and the same command writes both.
+- **Whether it is done** is read from the browser's user override (`~/.local/share/flatpak/overrides/<id>`, which Tessera already reads for step 1): the folder, the data folder and, where needed, X11. Tessera does not see the browser's manifest folders, and the same command writes both. For Firefox it also reads each profile's `user.js` (Tessera sees the Firefox Flatpak's profiles, for step 2), so a browser set up before the preference was added shows as not done, with the command to run again.
+
+### Firefox 162 and the native messaging proxy
+
+Firefox 162 (December 2026) sets `widget.use-xdg-desktop-portal.native-messaging-proxy` to 2 by default. In a Flatpak, that hands native messaging to `xdg-native-messaging-proxy`, a service outside the sandbox that looks for the manifests in the host's own folders, not in the browser's; and the Firefox Flatpak is not allowed to talk to it anyway ([Mozilla bug 2078349](https://bugzilla.mozilla.org/show_bug.cgi?id=2078349)). Every plugin then reports its program as not installed, all of them at once, while the program itself starts fine in Firefox's sandbox. At 0, Firefox starts the program itself, as before. So the Firefox command ends with a short script for `sh` that adds `user_pref("widget.use-xdg-desktop-portal.native-messaging-proxy", 0);` to the `user.js` of every profile (a folder with a `prefs.js`) under the two profile folders, once, after whatever the file already has. The preference can also be set by hand in `about:config`. A profile created later needs the command again, and the window says so.
 
 Then, in the browser: install the plugin's extension from the browser's store if it is not there, restart the browser, and, for Web PKI and Softplan's WebSigner, tick "Dispositivos SafeSign AET" once in the plugin's settings.
 

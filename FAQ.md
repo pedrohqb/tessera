@@ -194,6 +194,8 @@ O JSignPdf abre um único slot do servidor p11-kit, e o Tessera grava a posiçã
 
 Nos navegadores em Flatpak, confira, nesta ordem: o passo 1 do navegador (página Aplicativos) está feito; a linha do navegador em **Assinadores web** mostra o plugin como feito; o navegador foi reiniciado depois do comando; e, nas configurações do plugin, **"Dispositivos SafeSign AET"** (aba "Cripto Dispositivos") está marcado; no WebSigner da Certisign, a opção é **"SafeSign"**. Essa opção vale para qualquer token do Tessera, não só para o SafeSign: é o nome que o plugin usa para carregar o p11-kit. Não marque também "Tokens SafeNet", senão cada token aparece duas vezes.
 
+Se, no Firefox em Flatpak, o site deixou de detectar todos os plugins de uma vez (a partir do Firefox 162), é a preferência `widget.use-xdg-desktop-portal.native-messaging-proxy`, que passou a vir com 2 e faz o Firefox procurar os programas por um serviço de fora da sandbox. Rode de novo o comando do Firefox em **Assinadores web** (ele agora grava essa preferência como 0 no `user.js` de cada perfil) e reinicie o Firefox; ou mude-a para 0 em `about:config`. Detalhes em [docs/signers.md](docs/signers.md#firefox-162-and-the-native-messaging-proxy).
+
 #### Preciso do Sigillum?
 
 Não. O Sigillum foi arquivado: o **Web PKI** e o **WebSigner** (da Softplan e da Certisign) agora são extensões do Tessera, e a janela mostra o comando de cada navegador em Flatpak (veja o [README](README.md#web-pki-e-websigner)). Se você usava o Sigillum, rode `./sigillum.sh remover` antes de configurar as extensões. Nos navegadores nativos, nenhum dos dois é preciso: use os pacotes oficiais dos fornecedores e acrescente o caminho do p11-kit no plugin. No Arch e derivados, `/lib/libp11-kit.so` também funciona: é a mesma biblioteca que `/usr/lib/p11-kit-proxy.so`.
@@ -423,6 +425,8 @@ JSignPdf opens a single slot of the p11-kit server, and Tessera writes the posit
 #### The Web PKI or WebSigner plugin does not show my token.
 
 In Flatpak browsers, check, in this order: the browser's step 1 (Apps page) is done; the browser's row under **Web signers** shows the plugin as done; the browser was restarted after the command; and, in the plugin's settings, **"Dispositivos SafeSign AET"** ("Cripto Dispositivos" tab) is ticked; in Certisign's WebSigner the option is **"SafeSign"**. That option works for any of Tessera's tokens, not only SafeSign: it is the name the plugin uses to load p11-kit. Do not tick "Tokens SafeNet" as well, or each token shows twice.
+
+If, in the Firefox Flatpak, the site stopped detecting every plugin at once (from Firefox 162 on), it is the preference `widget.use-xdg-desktop-portal.native-messaging-proxy`, which now defaults to 2 and makes Firefox look for the programs through a service outside the sandbox. Run the Firefox command under **Web signers** again (it now sets that preference to 0 in each profile's `user.js`) and restart Firefox; or set it to 0 in `about:config`. Details in [docs/signers.md](docs/signers.md#firefox-162-and-the-native-messaging-proxy).
 
 #### Do I need Sigillum?
 

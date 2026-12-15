@@ -319,6 +319,57 @@ pub fn manifest(s: &Signer, kind: Kind, start: &Path) -> String {
     )
 }
 
+/// The line that keeps the Firefox Flatpak starting the signers itself.
+/// Firefox 162 sets widget.use-xdg-desktop-portal.native-messaging-proxy
+/// to 2 by default, which in a Flatpak hands native messaging to
+/// xdg-native-messaging-proxy on the host: it looks for the manifests in
+/// the host's folders, not the browser's, and the Flatpak is not allowed to
+/// talk to it anyway, so no plugin finds its program. 0 is Firefox's own
+/// way, as before: it starts the program in its sandbox.
+pub const FIREFOX_PROXY_OFF: &str =
+    r#"user_pref("widget.use-xdg-desktop-portal.native-messaging-proxy", 0);"#;
+
+/// The folders, in ~/.var/app/<id>/, that hold a Mozilla browser's profiles.
+fn profile_roots(b: &Browser) -> &'static [&'static str] {
+    match b.app.setup {
+        apps::Setup::Profiles(roots) => roots,
+        _ => &[],
+    }
+}
+
+/// The part of the command that writes FIREFOX_PROXY_OFF into the user.js
+/// of every profile (a folder with a prefs.js) in the browser's profile
+/// folders, unless it is there already. It is a script for sh, in single
+/// quotes, so that bash, zsh and fish pass it along untouched: its glob, its
+/// loop and its variables are sh's alone.
+fn firefox_prefs_command(b: &Browser) -> String {
+    let globs: Vec<String> = profile_roots(b)
+        .iter()
+        .map(|r| format!("\"$HOME\"/.var/app/{}/{r}/*/prefs.js", b.app.id))
+        .collect();
+    let line = FIREFOX_PROXY_OFF.replace('"', "\\\"");
+    format!(
+        "sh -c 'for p in {}; do [ -f \"$p\" ] || continue; u=\"${{p%prefs.js}}user.js\"; grep -qsxF \"{line}\" \"$u\" && continue; [ -s \"$u\" ] && [ -n \"$(tail -c 1 \"$u\")\" ] && echo >> \"$u\"; printf \"%s\\n\" \"{line}\" >> \"$u\"; done'",
+        globs.join(" ")
+    )
+}
+
+/// Does every profile under these folders (a folder with a prefs.js) have
+/// FIREFOX_PROXY_OFF in its user.js? With no profile, there is nothing to do.
+fn profiles_have_proxy_off(roots: &[PathBuf]) -> bool {
+    roots
+        .iter()
+        .filter_map(|r| std::fs::read_dir(r).ok())
+        .flatten()
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|d| d.join("prefs.js").is_file())
+        .all(|d| {
+            std::fs::read_to_string(d.join("user.js"))
+                .is_ok_and(|t| t.lines().any(|l| l == FIREFOX_PROXY_OFF))
+        })
+}
+
 /// The override's options for this signer in this browser.
 fn override_options(s: &Signer, b: &Browser, root: &Path) -> Vec<String> {
     let mut opts = vec![format!("--filesystem={}:ro", root.display())];
@@ -332,8 +383,9 @@ fn override_options(s: &Signer, b: &Browser, root: &Path) -> Vec<String> {
 }
 
 /// The command that sets up a signer in a browser, for a terminal on the
-/// host: the browser's override, then the manifest in each of its folders.
-/// It runs the same in bash, zsh and fish (no loops, no bash-only syntax).
+/// host: the browser's override, then the manifest in each of its folders,
+/// and for Firefox the preference in each profile. It runs the same in bash,
+/// zsh and fish (no loops or bash-only syntax outside the script for sh).
 pub fn command(s: &Signer, b: &Browser) -> String {
     let user = in_user_installation(s);
     command_with(s, b, &host_root_in(s, user), &host_start_in(s, user))
@@ -349,14 +401,19 @@ fn command_with(s: &Signer, b: &Browser, root: &Path, start: &Path) -> String {
         .iter()
         .map(|d| format!("{d}/{}.json", s.host))
         .collect();
-    format!(
+    let mut cmd = format!(
         "flatpak override --user {} {} && mkdir -p {} && printf '%s\\n' '{}' | tee {} > /dev/null",
         override_options(s, b, root).join(" "),
         b.app.id,
         dirs.join(" "),
         manifest(s, b.kind, start),
         files.join(" ")
-    )
+    );
+    if b.kind == Kind::Firefox {
+        cmd.push_str(" && ");
+        cmd.push_str(&firefox_prefs_command(b));
+    }
+    cmd
 }
 
 /// The values of one key of the [Context] group of an override file.
@@ -404,10 +461,14 @@ fn override_has(text: &str, s: &Signer, b: &Browser, root: &Path) -> bool {
     readable && persisted && x11
 }
 
-/// Is this signer set up in this browser (its user override)?
+/// Is this signer set up in this browser (its user override and, for
+/// Firefox, the preference in its profiles, which Tessera can read)?
 pub fn is_set_up(s: &Signer, b: &Browser) -> bool {
+    let base = paths::home().join(".var/app").join(b.app.id);
+    let roots: Vec<PathBuf> = profile_roots(b).iter().map(|r| base.join(r)).collect();
     std::fs::read_to_string(paths::user_override(b.app.id))
         .is_ok_and(|text| override_has(&text, s, b, &host_root(s)))
+        && (b.kind != Kind::Firefox || profiles_have_proxy_off(&roots))
 }
 
 #[cfg(test)]
@@ -533,6 +594,67 @@ mod tests {
                 .join("com.lacunasoftware.webpki.json");
             assert_eq!(std::fs::read_to_string(&f).unwrap(), want);
         }
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    /// For Firefox, the command also writes the preference into the
+    /// user.js of each profile, once, after what is there (a last line
+    /// without its newline included), and skips folders that are not
+    /// profiles; the check then finds it in every profile.
+    #[test]
+    fn the_firefox_command_turns_the_proxy_off_in_each_profile() {
+        let s = webpki();
+        let firefox = &BROWSERS[0];
+        let root = Path::new("/r");
+        let cmd = command_with(&s, firefox, root, &root.join("start"));
+        let home = std::env::temp_dir().join(format!("tessera-prefs-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        let bin = home.join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let fake = bin.join("flatpak");
+        std::fs::write(&fake, "#!/bin/sh\n").unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let base = home.join(".var/app/org.mozilla.firefox");
+        let (new, old, other) = (
+            base.join("config/mozilla/firefox/a.default-release"),
+            base.join(".mozilla/firefox/b.default"),
+            base.join(".mozilla/firefox/Crash Reports"),
+        );
+        for d in [&new, &old, &other] {
+            std::fs::create_dir_all(d).unwrap();
+        }
+        std::fs::write(new.join("prefs.js"), "").unwrap();
+        std::fs::write(old.join("prefs.js"), "").unwrap();
+        std::fs::write(old.join("user.js"), "user_pref(\"a\", 1);").unwrap();
+        let roots = [
+            base.join("config/mozilla/firefox"),
+            base.join(".mozilla/firefox"),
+        ];
+        assert!(!profiles_have_proxy_off(&roots));
+        for _ in 0..2 {
+            let ok = std::process::Command::new("sh")
+                .arg("-c")
+                .arg(&cmd)
+                .env("HOME", &home)
+                .env("PATH", format!("{}:/usr/bin:/bin", bin.display()))
+                .status()
+                .unwrap()
+                .success();
+            assert!(ok, "{cmd}");
+        }
+        assert_eq!(
+            std::fs::read_to_string(new.join("user.js")).unwrap(),
+            format!("{FIREFOX_PROXY_OFF}\n")
+        );
+        assert_eq!(
+            std::fs::read_to_string(old.join("user.js")).unwrap(),
+            format!("user_pref(\"a\", 1);\n{FIREFOX_PROXY_OFF}\n")
+        );
+        assert!(!other.join("user.js").exists());
+        assert!(profiles_have_proxy_off(&roots));
+        assert!(profiles_have_proxy_off(&[home.join("nothing")]));
+        assert!(!command_with(&s, &BROWSERS[2], root, &root.join("start")).contains("user.js"));
         let _ = std::fs::remove_dir_all(&home);
     }
 

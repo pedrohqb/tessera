@@ -294,8 +294,8 @@ pub(super) fn update_service(hub: &Hub, win: &Win) {
         win.service_row.remove_css_class("error");
     }
     let off = run_once(
-        "Off: the apps cannot see the tokens. Run once in a terminal:",
-        "Off: the apps cannot see the tokens. Copy the command with the button on the right and run it once in a terminal.",
+        "Off: the apps cannot see the tokens. Run once in a terminal, then restart Tessera (menu):",
+        "Off: the apps cannot see the tokens. Copy the command with the button on the right, run it once in a terminal, then restart Tessera (menu).",
     );
     let (text, bad) = match (&*hub.host.borrow(), &*hub.host_view.borrow()) {
         (Err(e), _) => (format!("{}: {e}", t("Could not write the host module files")), true),
@@ -323,8 +323,8 @@ pub(super) fn update_service(hub: &Hub, win: &Win) {
         ),
         (Ok(_), Some(status::HostView::WithoutTessera)) => (
             run_once(
-                "The apps do not see Tessera's tokens: what answers at the system connection does not list them (the system's p11-kit server is probably off, and Flatpak's own answers in its place). Run once in a terminal:",
-                "The apps do not see Tessera's tokens: what answers at the system connection does not list them (the system's p11-kit server is probably off, and Flatpak's own answers in its place). Copy the command with the button on the right and run it once in a terminal.",
+                "The apps do not see Tessera's tokens: what answers at the system connection does not list them (the system's p11-kit server is probably off, and Flatpak's own answers in its place). Run once in a terminal, then restart Tessera (menu):",
+                "The apps do not see Tessera's tokens: what answers at the system connection does not list them (the system's p11-kit server is probably off, and Flatpak's own answers in its place). Copy the command with the button on the right, run it once in a terminal, then restart Tessera (menu).",
             ),
             true,
         ),

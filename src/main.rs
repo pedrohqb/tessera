@@ -160,7 +160,7 @@ fn print_status() -> ExitCode {
     };
     let view = match host {
         status::HostView::Off => format!(
-            "OFF: nothing answers; run once: {}",
+            "OFF: nothing answers; run once: {} (then restart Tessera, if its window is open: it sees the server's socket only if it was there when it started)",
             apps::host_server_command()
         ),
         status::HostView::WithoutTessera => {
